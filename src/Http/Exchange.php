@@ -42,6 +42,10 @@ final readonly class Exchange
     /**
      * Whether myDATA answered. A response can still carry myDATA's errors (e.g. a ResponseDoc
      * with a ValidationError per invoice): read them from the response.
+     *
+     * @phpstan-assert-if-true null $this->exception
+     *
+     * @phpstan-assert-if-false !null $this->exception
      */
     public function successful(): bool
     {
