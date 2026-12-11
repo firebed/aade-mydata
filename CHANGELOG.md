@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Squashing invoice rows keeps `discountOption`. Before, a row with `discountOption = true` was merged with rows without it, and the squashed row lost the flag, so the right to deduct was dropped from the transmitted invoice. Rows are now grouped by `discountOption` too, like `notVAT195`; `false` and unset still share a row.
+
 ## [5.14.2] - 2026-11-01
 
 ### Fixed
