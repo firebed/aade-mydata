@@ -63,13 +63,15 @@ e-invoicing provider read it to build the issue date and time.
   `withoutDigitalTransportTracking`. myDATA rejects `false` on them (error 214), except `vatPaymentSuspension`,
   which it records as `false` when left out. Setting one to `false` is fine: the header keeps the value, but the
   field is left out of the XML. `toWeigh = false` is sent as is.
-- `correlatedInvoices` is a list of MARKs.
+- `correlatedInvoices` is a list of MARKs. myDATA rejects it on retail credit notes (type `11.4`, error 205): link the
+  receipt through `multipleConnectedMarks` there.
 - `isDeliveryNote = true` makes an invoice (e.g. type `1.1`) also a delivery note. Then you must send the delivery
   details too.
 - Fill `otherMovePurposeTitle` when `movePurpose` is `MovePurpose::OTHER_MOVEMENTS` (19).
 - `thirdPartyCollection` marks a business that collects (type `8.4`, POS receipt) or refunds (type `8.5`, POS refund)
   payments on behalf of third parties.
-- `multipleConnectedMarks` lists many connected MARKs, e.g. one invoice or receipt for many restaurant order slips.
+- `multipleConnectedMarks` lists many connected MARKs, e.g. one invoice or receipt for many restaurant order slips,
+  or the retail receipt a retail credit note (type `11.4`) refunds.
 - With `totalCancelDeliveryOrders = true`, a type `8.6` document cancels all order slips (also type `8.6`) listed in
   `multipleConnectedMarks`. Send it with a single row, zero amounts and VAT category 8 (`VatCategory::WITHOUT_VAT`).
 - `reverseDeliveryNote` marks a reverse delivery note on type `9.3`. Fill `reverseDeliveryNotePurpose` with it.
