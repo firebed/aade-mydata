@@ -169,6 +169,8 @@ class SquashInvoiceRows
             $row->getOtherTaxesPercentCategory()->value ?? '',
             $row->getStampDutyPercentCategory()->value ?? '',
             $row->getNotVAT195() ? '1' : '',
+            // A false discountOption shares a row with an unset one, like notVAT195.
+            $row->isDiscountOption() ? '1' : '',
             $row->getInvoiceDetailType()->value ?? '',
         ]);
     }
@@ -189,6 +191,7 @@ class SquashInvoiceRows
             'otherTaxesPercentCategory' => $row->getOtherTaxesPercentCategory(),
             'stampDutyPercentCategory' => $row->getStampDutyPercentCategory(),
             'notVAT195' => $row->getNotVAT195(),
+            'discountOption' => $row->isDiscountOption(),
             'invoiceDetailType' => $row->getInvoiceDetailType(),
         ];
     }
