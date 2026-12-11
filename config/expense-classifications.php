@@ -162,6 +162,7 @@ return [
             )
         ),
         'category2_11' => $it1_4_c2_10,
+        'category2_95' => [],
     ],
 
     /*

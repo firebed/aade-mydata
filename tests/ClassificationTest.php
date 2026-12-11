@@ -240,4 +240,43 @@ class ClassificationTest extends TestCase
         $this->assertTrue(Classifications::expenseClassificationExists('1.1', 'category2_95'));
         $this->assertFalse(Classifications::expenseClassificationExists('1.1', 'category1_1', 'E3_205'));
     }
+
+    public function test_category_without_type_is_allowed_where_aade_allows_it()
+    {
+        $this->assertTrue(Classifications::incomeClassificationExists('3.2', 'category1_95'));
+        $this->assertTrue(Classifications::incomeClassificationExists('3.2', 'category1_95', 'E3_596'));
+        $this->assertTrue(Classifications::expenseClassificationExists('1.4', 'category2_95'));
+    }
+
+    public function test_correlated_invoice_types_take_the_classifications_of_the_correlated_type()
+    {
+        $this->assertTrue(InvoiceType::TYPE_1_6->usesCorrelatedClassifications());
+        $this->assertTrue(InvoiceType::TYPE_2_4->usesCorrelatedClassifications());
+        $this->assertTrue(InvoiceType::TYPE_5_1->usesCorrelatedClassifications());
+        $this->assertFalse(InvoiceType::TYPE_5_2->usesCorrelatedClassifications());
+
+        $this->assertEquals($this->incomeClassifications['1.3'], Classifications::incomeClassifications('1.6', correlatedType: '1.3')->toArray());
+        $this->assertEquals($this->incomeClassifications['1.3'], InvoiceType::TYPE_1_6->incomeClassifications(correlatedType: InvoiceType::TYPE_1_3)->toArray());
+        $this->assertEquals($this->incomeClassifications['1.3'], IncomeClassificationType::for(InvoiceType::TYPE_1_6, correlatedType: InvoiceType::TYPE_1_3)->toArray());
+        $this->assertEquals($this->expenseClassifications['2.1']['category2_3'], Classifications::expenseClassifications(InvoiceType::TYPE_2_4, 'category2_3', InvoiceType::TYPE_2_1)->toArray());
+        $this->assertEquals($this->expenseClassifications['2.1']['category2_3'], ExpenseClassificationCategory::CATEGORY_2_3->for(InvoiceType::TYPE_2_4, InvoiceType::TYPE_2_1)->toArray());
+
+        // E3_561_005 is allowed on 1.2 (intra-community) but not on 1.1
+        $this->assertTrue(Classifications::incomeClassificationExists('5.1', 'category1_1', 'E3_561_005', '1.2'));
+        $this->assertFalse(Classifications::incomeClassificationExists('5.1', 'category1_1', 'E3_561_005', '1.1'));
+        $this->assertTrue(Classifications::expenseClassificationExists(InvoiceType::TYPE_5_1, 'category2_1', 'E3_102_001', InvoiceType::TYPE_1_1));
+    }
+
+    public function test_correlated_invoice_types_have_no_classifications_without_the_correlated_type()
+    {
+        $this->assertSame([], Classifications::incomeClassifications('1.6')->toArray());
+        $this->assertFalse(Classifications::incomeClassificationExists('5.1', 'category1_1', 'E3_561_001'));
+    }
+
+    public function test_correlated_type_is_ignored_by_other_invoice_types()
+    {
+        $this->assertEquals($this->incomeClassifications['1.1'], Classifications::incomeClassifications('1.1', correlatedType: '2.1')->toArray());
+        // 5.2 keeps its own classifications: 1.1 would reject E3_561_005
+        $this->assertTrue(Classifications::incomeClassificationExists('5.2', 'category1_1', 'E3_561_005', '1.1'));
+    }
 }

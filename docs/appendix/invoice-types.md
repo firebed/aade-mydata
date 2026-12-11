@@ -12,7 +12,7 @@ InvoiceType::TYPE_11_1->isRetail();       // true
 InvoiceType::TYPE_11_1->hasCounterpart(); // false
 ```
 
-Other helpers on `InvoiceType`: `supportsFuelInvoice()`, `supportsDeliveryNote()`, `supportsSelfPricing()`, `supportsTaxFree()`, `supportsUnitOfMeasurement()`, `incomeClassifications()`, `expenseClassifications()`.
+Other helpers on `InvoiceType`: `supportsFuelInvoice()`, `supportsDeliveryNote()`, `supportsSelfPricing()`, `supportsTaxFree()`, `supportsUnitOfMeasurement()`, `usesCorrelatedClassifications()`, `incomeClassifications()`, `expenseClassifications()` (see [Classifications](../classifications)).
 
 ## Issuer invoices with a counterpart (domestic / foreign)
 

@@ -569,9 +569,9 @@ enum ExpenseClassificationType: string
         return in_array($this, self::vatClassifications());
     }
 
-    public static function for(InvoiceType $type, ?ExpenseClassificationCategory $category = null): CategoryClassificationCollection|TypeClassificationCollection
+    public static function for(InvoiceType $type, ?ExpenseClassificationCategory $category = null, ?InvoiceType $correlatedType = null): CategoryClassificationCollection|TypeClassificationCollection
     {
-        return Classifications::expenseClassifications($type, $category);
+        return Classifications::expenseClassifications($type, $category, $correlatedType);
     }
 
     /**

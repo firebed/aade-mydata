@@ -67,11 +67,13 @@ with find/replace rules.
 - Dev dependencies: PHPUnit 11/12, symfony/var-dumper 7. CI tests PHP 8.3, 8.4 and 8.5.
 - The XML writers create every element in the document's default namespace, so `getRequestDom()` validates against the XSD as it is; the serialized XML is unchanged.
 - `validate()` on the models reports the whole libxml message of an error it cannot split into field and message, instead of `null`, and restores the libxml error handling it found.
+- Invoice types 1.6, 2.4 and 5.1 take the classification combinations of the document they correlate to, as AADE defines them. `Classifications::incomeClassifications()`, `expenseClassifications()`, `incomeClassificationExists()`, `expenseClassificationExists()`, `InvoiceType::incomeClassifications()` / `expenseClassifications()` and the classification enums' `for()` take an optional `$correlatedType`; `InvoiceType::usesCorrelatedClassifications()` tells which types need it. Without it these types still allow no combination.
 
 ### Fixed
 
 - Invoice booleans that myDATA rejects as `false` (error 214, "must be sent only if it is true") are left out of the XML when they are `false`; the model keeps the `false`. Header: `selfPricing`, `fuelInvoice`, `isDeliveryNote`, `thirdPartyCollection`, `totalCancelDeliveryOrders`, `reverseDeliveryNote`, `nonObligatedRecipient`, `withoutDigitalTransportTracking`. Row: `discountOption`, `notVAT195`. `vatPaymentSuspension = false` is left out too: myDATA records `false` either way. `toWeigh = false` is still sent. A model lists these booleans in the new `$trueOnly` property.
 - Squashing invoice rows keeps `discountOption`. Before, a row with `discountOption = true` was merged with rows without it, and the squashed row lost the flag. Rows are now grouped by `discountOption` too, like `notVAT195`.
+- Classification combinations follow the AADE table (v2.0.2): `category1_95` without a type is allowed on 3.2 (the config had `''` instead of `null`, so `incomeClassificationExists('3.2', 'category1_95')` was `false`), and `category2_95` is allowed on 1.4.
 
 ## [5.14.2] - 2026-11-01
 
