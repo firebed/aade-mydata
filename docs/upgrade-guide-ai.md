@@ -366,6 +366,7 @@ class TaxesTotals extends ModelCollection
 13. **`Environment`**: `MyDataRequest::setEnvironment()`/`init()` accept `'dev'`/`'prod'` (any case) or the new `Firebed\AadeMyData\Http\Environment` enum; any other string throws `InvalidArgumentException` (5.x silently treated it as dev).
 14. **`RequestDocs` / `RequestTransmittedDocs` are ERP-only.** On a provider connection (`asProvider()`, `init(..., true)`) they throw `UnsupportedChannelException`. Replace provider calls with `RequestProviderDocs::handle(string $issuerVat, string|int $mark = 0, ?string $nextPartitionKey = null, ?string $nextRowKey = null): RequestedProviderDoc` (or `MyData::requestProviderDocs()`). It returns `ProviderInvoice` entries (`getIssuerVAT()`, `getInvoiceProviderMark(): ?int`, `getInvoiceUid()`, `getAuthenticationCode()`), not invoices.
 15. **Some invoice booleans are not written when `false`.** `InvoiceHeader`: `vatPaymentSuspension`, `selfPricing`, `fuelInvoice`, `isDeliveryNote`, `thirdPartyCollection`, `totalCancelDeliveryOrders`, `reverseDeliveryNote`, `nonObligatedRecipient`, `withoutDigitalTransportTracking`. `InvoiceDetails`: `discountOption`, `notVAT195`. 5.x wrote `<isDeliveryNote>false</isDeliveryNote>`, which myDATA rejects (error 214); `vatPaymentSuspension` is recorded as `false` either way. The model keeps the `false`: getters, `toArray()` and `toJson()` are unchanged. Only update tests that compare request XML, e.g. snapshots expecting `<selfPricing>false</selfPricing>`. `toWeigh = false` is still written. No code change is needed.
+16. **A response that is not a myDATA document throws `InvalidResponseException`**: plain text, broken XML, or an HTML page answered with HTTP 200 (5.x read an HTML page as an empty document, e.g. an empty `ResponseDoc` from `SendInvoices`, and failed with a PHP error on plain text). `getResponseXml()` is `null` when the body is not XML.
 
 ## 5. New APIs you may adopt
 
@@ -381,7 +382,7 @@ $mydata = new MyData(Connection::make($userId, $subscriptionKey, 'dev')   // 'pr
     ->withTimeout(30)
     ->withConnectionTimeout(5)
     ->withVerify('/path/ca.pem')
-    ->withRetries(3, 500)     // retry 429/502/503/504/connection failures, 500 ms doubling
+    ->withRetries(3, 500)     // retry 429/502/503/504/connection failures (POST: only if never connected), 500 ms doubling
     ->withGateway($gateway)); // optional custom Gateway
 
 $response = $mydata->sendInvoices($invoice);

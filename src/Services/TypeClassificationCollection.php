@@ -13,20 +13,20 @@ use IteratorAggregate;
 use Traversable;
 
 /**
- * @implements ArrayAccess<int|string, IncomeClassificationType|ExpenseClassificationType|string>
- * @implements IteratorAggregate<int|string, IncomeClassificationType|ExpenseClassificationType|string>
+ * @implements ArrayAccess<int|string, IncomeClassificationType|ExpenseClassificationType|string|null>
+ * @implements IteratorAggregate<int|string, IncomeClassificationType|ExpenseClassificationType|string|null>
  */
 class TypeClassificationCollection implements ArrayAccess, IteratorAggregate
 {
     /**
-     * @var array<int|string, IncomeClassificationType|ExpenseClassificationType|string>
+     * @var array<int|string, IncomeClassificationType|ExpenseClassificationType|string|null>
      */
     private array $classifications;
 
     private bool $isIncome;
 
     /**
-     * @param  array<int|string, IncomeClassificationType|ExpenseClassificationType|string>  $classifications
+     * @param  array<int|string, IncomeClassificationType|ExpenseClassificationType|string|null>  $classifications
      */
     public function __construct(array $classifications, bool $isIncome)
     {
@@ -55,7 +55,7 @@ class TypeClassificationCollection implements ArrayAccess, IteratorAggregate
     /**
      * Returns the keys of the classifications array.
      *
-     * @return array<int|string, IncomeClassificationType|ExpenseClassificationType|string>
+     * @return array<int|string, IncomeClassificationType|ExpenseClassificationType|string|null>
      */
     public function keys(): array
     {
@@ -65,7 +65,7 @@ class TypeClassificationCollection implements ArrayAccess, IteratorAggregate
     /**
      * Returns the classifications as an array.
      *
-     * @return array<int|string, IncomeClassificationType|ExpenseClassificationType|string>
+     * @return array<int|string, IncomeClassificationType|ExpenseClassificationType|string|null>
      */
     public function toArray(): array
     {
@@ -115,7 +115,7 @@ class TypeClassificationCollection implements ArrayAccess, IteratorAggregate
     /**
      * Sets the value at the given offset.
      *
-     * @param  IncomeClassificationType|ExpenseClassificationType|string  $value
+     * @param  IncomeClassificationType|ExpenseClassificationType|string|null  $value
      */
     public function offsetSet(mixed $offset, mixed $value): void
     {
@@ -133,7 +133,7 @@ class TypeClassificationCollection implements ArrayAccess, IteratorAggregate
     /**
      * Returns an iterator for the classifications array.
      *
-     * @return Traversable<int|string, IncomeClassificationType|ExpenseClassificationType|string>
+     * @return Traversable<int|string, IncomeClassificationType|ExpenseClassificationType|string|null>
      */
     public function getIterator(): Traversable
     {

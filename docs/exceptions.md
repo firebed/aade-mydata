@@ -62,11 +62,11 @@ InvalidArgumentException
 |---|---|---|
 | `TransmissionFailedException` | myDATA answered with an HTTP error that has no subclass below (e.g. 500). The message is the response body. | HTTP status |
 | `MyDataAuthenticationException` | The credentials are not set (nothing is sent), or myDATA answered 401: wrong user id or subscription key, or the user has no access to the resource. The message has the reason myDATA gives, if any. | 401 |
-| `MyDataConnectionException` | No response at all: DNS failure, refused connection, wrong endpoint, connect timeout. Retried by `withRetries()`. | 0 |
+| `MyDataConnectionException` | No response at all: DNS failure, refused connection, wrong endpoint, connect timeout, or the connection dropped (reset, empty reply). Retried by `withRetries()`; a POST only when the connection was never made. | 0 |
 | `RateLimitExceededException` | myDATA answered 429. See [Rate limits](./installation#rate-limits). | 429 |
 | `ErrorResponseException` | myDATA answered with an error document (`ResponseDoc` with errors) instead of the expected result, e.g. a search with a wrong parameter, or an HTTP 400 with errors. | HTTP status, or the code of the first error |
 | `MyDataTimeoutException` | The request was sent but the answer took too long. Never retried, because myDATA may have processed it. | 28 |
-| `InvalidResponseException` | The response body is empty. | 0 |
+| `InvalidResponseException` | The response is not a myDATA document: an empty body, plain text or broken XML, or an HTML page (e.g. a maintenance page answered with HTTP 200). | 0 |
 | `SchemaValidationException` | The document does not match the myDATA XSD and was not sent. Only with `Connection::withValidation()` or `MyDataRequest::setValidation()`. | 0 |
 | `UnsupportedChannelException` | The request belongs to the other channel, e.g. `RequestDocs` on a provider connection. Nothing is sent. | 0 |
 | `InvalidAttributeException` | A model setter got a value it cannot cast: an unknown enum value (`setVatCategory(99)`) or a wrong type. Not a `MyDataException`. | 0 |

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Http;
 
+use Firebed\AadeMyData\Exceptions\InvalidResponseException;
 use Firebed\AadeMyData\Exceptions\MyDataException;
 use Firebed\AadeMyData\Exceptions\MyDataTimeoutException;
 use Firebed\AadeMyData\Exceptions\TransmissionFailedException;
@@ -15,6 +16,7 @@ use Firebed\AadeMyData\Models\InvoicesDoc;
 use Firebed\AadeMyData\Models\Response;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Psr7\Response as HttpResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class SendInvoicesTest extends MyDataHttpTestCase
 {
@@ -161,6 +163,49 @@ class SendInvoicesTest extends MyDataHttpTestCase
 
         $sendInvoices = new SendInvoices;
         $sendInvoices->handle(new Invoice);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function bodiesThatAreNotMyData(): array
+    {
+        return [
+            'html page' => ['<html><body>Service unavailable</body></html>'],
+            'html page with doctype' => ["<!DOCTYPE html>\n<HTML><body>Down for maintenance</body></HTML>"],
+            'plain text' => ['Service unavailable'],
+            'broken xml' => ['<ResponseDoc><response>'],
+        ];
+    }
+
+    #[DataProvider('bodiesThatAreNotMyData')]
+    public function test_a_200_that_is_not_a_mydata_document_is_rejected(string $body): void
+    {
+        MyDataRequest::setHandler(new MockHandler([new HttpResponse(200, body: $body)]));
+
+        // libxml warnings must not leak to the caller's error handler
+        set_error_handler(fn (int $level, string $message) => $this->fail("Unexpected PHP error: $message"));
+
+        try {
+            (new SendInvoices)->handle(new Invoice);
+            $this->fail('An InvalidResponseException was expected.');
+        } catch (InvalidResponseException $e) {
+            $this->assertSame(0, $e->getCode());
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertFalse(libxml_use_internal_errors(), 'The libxml error handling must be restored.');
+    }
+
+    public function test_a_valid_response_still_parses(): void
+    {
+        $fakeResponse = new ResponseDocXmlFactory;
+        $fakeResponse->addResponse(Response::factory()->make());
+
+        MyDataRequest::setHandler(new MockHandler([new HttpResponse(200, body: $fakeResponse->asXML())]));
+
+        $this->assertCount(1, (new SendInvoices)->handle(new Invoice));
     }
 
     public function test_timeout_configuration(): void

@@ -273,6 +273,20 @@ class ClassificationTest extends TestCase
         $this->assertFalse(Classifications::incomeClassificationExists('5.1', 'category1_1', 'E3_561_001'));
     }
 
+    public function test_unique_types_of_every_invoice_type()
+    {
+        foreach (InvoiceType::cases() as $type) {
+            $this->assertIsArray($type->incomeClassifications()->uniqueTypes()->toArray(), $type->value);
+            $this->assertIsArray($type->expenseClassifications()->uniqueTypes()->toArray(), $type->value);
+        }
+
+        // category1_95 takes no type on these, which is kept as null
+        $this->assertContains(null, InvoiceType::TYPE_1_1->incomeClassifications()->uniqueTypes()->toArray());
+        $this->assertContains('E3_561_001', InvoiceType::TYPE_1_1->incomeClassifications()->uniqueTypes()->toArray());
+        $this->assertContains(null, InvoiceType::TYPE_3_2->incomeClassifications()->uniqueTypes()->toArray());
+        $this->assertContains('E3_596', InvoiceType::TYPE_3_2->incomeClassifications()->uniqueTypes()->toArray());
+    }
+
     public function test_correlated_type_is_ignored_by_other_invoice_types()
     {
         $this->assertEquals($this->incomeClassifications['1.1'], Classifications::incomeClassifications('1.1', correlatedType: '2.1')->toArray());

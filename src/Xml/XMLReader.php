@@ -7,6 +7,7 @@ namespace Firebed\AadeMyData\Xml;
 use DOMDocument;
 use DOMElement;
 use Firebed\AadeMyData\Exceptions\ErrorResponseException;
+use Firebed\AadeMyData\Exceptions\InvalidResponseException;
 use Firebed\AadeMyData\Models\Model;
 
 /**
@@ -14,7 +15,7 @@ use Firebed\AadeMyData\Models\Model;
  */
 abstract class XMLReader
 {
-    private DOMDocument $document;
+    private ?DOMDocument $document = null;
 
     /**
      * Whether this reader reads a ResponseDoc. Every other reader takes a ResponseDoc
@@ -24,13 +25,29 @@ abstract class XMLReader
 
     /**
      * @throws ErrorResponseException
+     * @throws InvalidResponseException When the string is not XML, e.g. a plain-text or HTML error page
      */
     protected function loadXML(string $xmlString, Model $parent): void
     {
+        $this->document = null;
         $document = new DOMDocument;
         $document->preserveWhiteSpace = false;
         $document->formatOutput = true;
-        $document->loadXML($xmlString);
+
+        // Report malformed XML with the exception below instead of PHP warnings
+        $previous = libxml_use_internal_errors(true);
+
+        try {
+            $loaded = $document->loadXML($xmlString);
+            $error = libxml_get_last_error();
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+
+        if (! $loaded) {
+            throw new InvalidResponseException('The response is not XML'.($error ? ': '.trim($error->message) : '.'));
+        }
 
         $this->loadDocument($document, $parent);
     }
@@ -39,10 +56,18 @@ abstract class XMLReader
      * @param  DOMDocument  $document  Loaded without whitespace nodes (preserveWhiteSpace = false)
      *
      * @throws ErrorResponseException
+     * @throws InvalidResponseException When the document has no root element or is an HTML page
      */
     protected function loadDocument(DOMDocument $document, Model $parent): void
     {
         $this->document = $document;
+        $root = $document->documentElement;
+
+        // An HTML page that happens to be well-formed XML (a maintenance page or a proxy's
+        // error page answered with HTTP 200) would otherwise read as an empty document
+        if ($root === null || strcasecmp($root->localName ?? $root->nodeName, 'html') === 0) {
+            throw new InvalidResponseException('The response is not a myDATA document'.($root ? ": <$root->nodeName>." : '.'));
+        }
 
         if (! $this->readsResponseDoc && ($error = ErrorResponseException::fromDocument($document)) !== null) {
             throw $error;
@@ -50,11 +75,7 @@ abstract class XMLReader
 
         // myDATA may answer with values this package does not know (e.g. a newly
         // added invoice type). Those are read as null instead of failing the whole document.
-        $root = $document->documentElement;
-
-        if ($root !== null) {
-            Model::lenient(fn () => $this->parseDOMElement($root, $parent));
-        }
+        Model::lenient(fn () => $this->parseDOMElement($root, $parent));
     }
 
     /**
@@ -97,7 +118,10 @@ abstract class XMLReader
         $parent->set($name, $model);
     }
 
-    public function getDomDocument(): DOMDocument
+    /**
+     * The document read last, null when nothing was read or the string was not XML.
+     */
+    public function getDomDocument(): ?DOMDocument
     {
         return $this->document;
     }

@@ -92,6 +92,16 @@ abstract class ModelCollection extends Model implements ArrayAccess, Countable, 
     }
 
     /**
+     * Sets the items, as the constructor takes them, so make() and fromArray() accept a list.
+     *
+     * @param  list<TItem>|array<string, mixed>  $attributes  The items, one item's attributes, or [childKey => items]
+     */
+    public function setAttributes(array $attributes): static
+    {
+        return $attributes === [] ? $this : $this->set($this->childKey(), $attributes);
+    }
+
+    /**
      * Appends one item. The key is ignored, as in set().
      *
      * @param  TItem|null  $value

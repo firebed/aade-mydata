@@ -6,6 +6,7 @@ namespace Firebed\AadeMyData\Http\Traits;
 
 use DOMDocument;
 use Firebed\AadeMyData\Exceptions\ErrorResponseException;
+use Firebed\AadeMyData\Exceptions\InvalidResponseException;
 use Firebed\AadeMyData\Models\Model;
 use Firebed\AadeMyData\Xml\Dom;
 use Firebed\AadeMyData\Xml\XMLReader;
@@ -51,6 +52,7 @@ trait HasResponseDom
      * @return T
      *
      * @throws ErrorResponseException
+     * @throws InvalidResponseException When the response is not a myDATA document, e.g. an HTML error page
      */
     protected function read(string $responseXml, XMLReader $reader): mixed
     {

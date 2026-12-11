@@ -119,6 +119,7 @@ Connection::make(...)->withRetries(3, 500);      // per connection
 
 Calls that fail with 429, 502, 503, 504 or a connection failure are retried. The delay doubles on each
 attempt, and `Retry-After` is respected. Timeouts are never retried, because myDATA may have processed the request.
+For the same reason a POST is retried after a connection failure only when the connection was never made.
 
 #### Rate limits
 

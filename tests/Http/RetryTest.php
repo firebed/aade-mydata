@@ -11,6 +11,8 @@ use Firebed\AadeMyData\Exceptions\TransmissionFailedException;
 use Firebed\AadeMyData\Http\Connection;
 use Firebed\AadeMyData\Http\GuzzleGateway;
 use Firebed\AadeMyData\Http\RequestVatInfo;
+use Firebed\AadeMyData\Http\SendInvoices;
+use Firebed\AadeMyData\Models\Invoice;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -26,6 +28,8 @@ class RetryTest extends TestCase
 
     private SleeplessGateway $gateway;
 
+    private MockHandler $mock;
+
     protected function setUp(): void
     {
         $this->gateway = new SleeplessGateway;
@@ -37,7 +41,7 @@ class RetryTest extends TestCase
     private function connection(array $responses, int $retries = 3, int $delay = 100): Connection
     {
         return Connection::make('u', 'k', 'dev')
-            ->withHandler(HandlerStack::create(new MockHandler($responses)))
+            ->withHandler(HandlerStack::create($this->mock = new MockHandler($responses)))
             ->withGateway($this->gateway)
             ->withRetries($retries, $delay);
     }
@@ -307,6 +311,63 @@ class RetryTest extends TestCase
         (new RequestVatInfo)->using($connection)->handle('01/01/2026', '31/01/2026');
 
         $this->assertSame([100], $this->gateway->sleeps);
+    }
+
+    /**
+     * @return array<string, array{0: \Throwable}>
+     */
+    public static function failuresAfterSending(): array
+    {
+        return [
+            'empty reply (cURL 52)' => [NetworkFailures::emptyReply()],
+            'recv failure (cURL 56)' => [NetworkFailures::recvFailure()],
+            'timeout' => [Timeouts::beforeHeaders()],
+        ];
+    }
+
+    #[DataProvider('failuresAfterSending')]
+    public function test_a_post_that_failed_after_it_was_sent_is_not_resent(\Throwable $failure): void
+    {
+        $connection = $this->connection([
+            $failure,
+            new HttpResponse(200, body: $this->getStub('send-invoices-single-response')),
+        ]);
+
+        try {
+            (new SendInvoices)->using($connection)->handle(new Invoice);
+            $this->fail('The failure was expected to be thrown.');
+        } catch (MyDataConnectionException|MyDataTimeoutException) {
+            // Sent once: the 200 is still queued
+            $this->assertSame([], $this->gateway->sleeps);
+            $this->assertCount(1, $this->mock);
+        }
+    }
+
+    public function test_a_post_whose_connection_was_never_made_is_retried(): void
+    {
+        $connection = $this->connection([
+            NetworkFailures::connect(),
+            new HttpResponse(200, body: $this->getStub('send-invoices-single-response')),
+        ]);
+
+        $responses = (new SendInvoices)->using($connection)->handle(new Invoice);
+
+        $this->assertCount(1, $responses);
+        $this->assertSame([100], $this->gateway->sleeps);
+        $this->assertCount(0, $this->mock);
+    }
+
+    public function test_a_get_is_retried_after_any_connection_failure(): void
+    {
+        $connection = $this->connection([
+            NetworkFailures::recvFailure('GET'),
+            NetworkFailures::emptyReply('GET'),
+            new HttpResponse(200, body: $this->getStub('request-vat-info-response')),
+        ]);
+
+        (new RequestVatInfo)->using($connection)->handle('01/01/2026', '31/01/2026');
+
+        $this->assertSame([100, 200], $this->gateway->sleeps);
     }
 
     public function test_client_errors_are_not_retried(): void

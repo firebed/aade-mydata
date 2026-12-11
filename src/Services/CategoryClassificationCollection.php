@@ -18,7 +18,7 @@ use Traversable;
  * The classification categories of an invoice type, each with its types; reading
  * a category gives its types as a TypeClassificationCollection.
  *
- * @phpstan-type Types array<int|string, IncomeClassificationType|ExpenseClassificationType|string>
+ * @phpstan-type Types array<int|string, IncomeClassificationType|ExpenseClassificationType|string|null>
  *
  * @implements ArrayAccess<string, TypeClassificationCollection|Types>
  * @implements IteratorAggregate<string, Types>
@@ -89,7 +89,8 @@ class CategoryClassificationCollection implements ArrayAccess, IteratorAggregate
     {
         return new TypeClassificationCollection(
             array_unique(array_map(
-                static fn (IncomeClassificationType|ExpenseClassificationType|string $type) => $type instanceof BackedEnum ? $type->value : $type,
+                // A category that takes no type (e.g. category1_95) lists null
+                static fn (IncomeClassificationType|ExpenseClassificationType|string|null $type) => $type instanceof BackedEnum ? $type->value : $type,
                 array_merge(...array_values($this->classifications))
             )),
             $this->isIncome

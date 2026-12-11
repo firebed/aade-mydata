@@ -83,6 +83,25 @@ class RequestProviderDocsTest extends MyDataHttpTestCase
         $fake->assertSent(RequestProviderDocs::class, fn (RequestProviderDocs $r, RecordedRequest $sent) => ($sent->query['nextRowKey'] ?? null) === '900000000000103');
     }
 
+    public function test_invoices_keep_every_page_when_collected_with_keys(): void
+    {
+        $lastPage = '<RequestedProviderDoc>'
+            .'<InvoiceProviderType><issuerVAT>123456789</issuerVAT><invoiceProviderMark>900000000000104</invoiceProviderMark></InvoiceProviderType>'
+            .'<InvoiceProviderType><issuerVAT>123456789</issuerVAT><invoiceProviderMark>900000000000105</invoiceProviderMark></InvoiceProviderType>'
+            .'</RequestedProviderDoc>';
+        MyData::fake([RequestProviderDocs::class => FakeGateway::sequence($this->getStub('requested-provider-doc'), $lastPage)]);
+
+        // iterator_to_array() keeps the keys: each invoice needs its own
+        $invoices = iterator_to_array($this->provider->request(new RequestProviderDocs)->invoices('123456789'));
+
+        $this->assertCount(5, $invoices);
+        $this->assertSame([0, 1, 2, 3, 4], array_keys($invoices));
+        $this->assertSame(
+            [900000000000101, 900000000000102, 900000000000103, 900000000000104, 900000000000105],
+            array_map(fn (ProviderInvoice $invoice) => $invoice->getInvoiceProviderMark(), $invoices),
+        );
+    }
+
     public function test_an_empty_answer_has_no_invoices(): void
     {
         MyData::fake();

@@ -74,7 +74,10 @@ class RequestProviderDocs extends MyDataRequest
     public function invoices(string $issuerVat, string|int $mark = 0, ?string $nextPartitionKey = null, ?string $nextRowKey = null): Generator
     {
         foreach ($this->pages($issuerVat, $mark, $nextPartitionKey, $nextRowKey) as $page) {
-            yield from $page->getInvoices();
+            // One by one: yield from would repeat each page's keys (0, 1, 2, 0, 1)
+            foreach ($page->getInvoices() as $invoice) {
+                yield $invoice;
+            }
         }
     }
 }

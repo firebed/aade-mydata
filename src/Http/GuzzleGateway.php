@@ -12,6 +12,7 @@ use Firebed\AadeMyData\Exceptions\MyDataTimeoutException;
 use Firebed\AadeMyData\Exceptions\RateLimitExceededException;
 use Firebed\AadeMyData\Exceptions\TransmissionFailedException;
 use GuzzleHttp\Exception\BadResponseException;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\NetworkTimeoutException;
 use GuzzleHttp\Exception\ResponseTimeoutException;
@@ -39,6 +40,13 @@ class GuzzleGateway implements Gateway
      * myDATA refuses the key for minutes, and hammering it meanwhile wastes the caller's time.
      */
     protected const int MAX_RETRY_DELAY = 10_000;
+
+    /**
+     * cURL errors of a connection that was never made: the proxy or host could not be
+     * resolved, the connection was refused, or the TLS handshake failed. Guzzle 7 also
+     * reports an empty reply (52) as a ConnectException, after the request was sent.
+     */
+    protected const array CONNECT_ERRNOS = [5, 6, 7, 35];
 
     /**
      * @param  array<string, mixed>  $query
@@ -96,7 +104,7 @@ class GuzzleGateway implements Gateway
                 // Sitting out a rate limit spends the wait, not a retry
                 if (($delay = $this->rateLimitDelay($waited, $retryAfter, $connection)) !== null) {
                     $waited += $delay;
-                } elseif (($delay = $this->delayBefore($retries, $retryAfter, $e, $connection)) !== null) {
+                } elseif (($delay = $this->delayBefore($method, $retries, $retryAfter, $e, $connection)) !== null) {
                     $retries++;
                 } else {
                     throw $failure;
@@ -132,9 +140,9 @@ class GuzzleGateway implements Gateway
      *
      * @param  int  $retries  The retries spent so far; rate-limit waits do not count
      */
-    protected function delayBefore(int $retries, ?int $retryAfter, GuzzleException $exception, Connection $connection): ?int
+    protected function delayBefore(string $method, int $retries, ?int $retryAfter, GuzzleException $exception, Connection $connection): ?int
     {
-        if ($retries >= $connection->retries() || ! $this->isRetryable($exception)) {
+        if ($retries >= $connection->retries() || ! $this->isRetryable($method, $exception)) {
             return null;
         }
 
@@ -146,17 +154,38 @@ class GuzzleGateway implements Gateway
     }
 
     /**
-     * Throttling, gateway errors and connection failures are safe to retry. A timeout
-     * is not: the request may have reached myDATA and been processed.
+     * Throttling and gateway errors are safe to retry, and so is a connection failure of a
+     * GET. A POST is resent only when its connection was never made: a timeout, a reset or
+     * an empty reply comes after the request went out, and myDATA may have processed it.
      */
-    protected function isRetryable(GuzzleException $exception): bool
+    protected function isRetryable(string $method, GuzzleException $exception): bool
     {
         if ($this->isTimeout($exception)) {
             return false;
         }
 
         // No response (code 0): a connection failure, in both Guzzle majors
-        return $exception->getCode() === 0 || in_array($exception->getCode(), static::RETRYABLE_STATUSES, true);
+        if ($exception->getCode() === 0) {
+            return $method === 'GET' || $this->isConnectFailure($exception);
+        }
+
+        return in_array($exception->getCode(), static::RETRYABLE_STATUSES, true);
+    }
+
+    /**
+     * The connection was never made, so the request never left. Guzzle 8 reports only
+     * that as a ConnectException; Guzzle 7 also an empty reply, told apart by the cURL
+     * error in its handler context (a stream handler's ConnectException has none).
+     */
+    protected function isConnectFailure(GuzzleException $exception): bool
+    {
+        if (! $exception instanceof ConnectException) {
+            return false;
+        }
+
+        $errno = method_exists($exception, 'getHandlerContext') ? ($exception->getHandlerContext()['errno'] ?? null) : null;
+
+        return $errno === null || in_array($errno, static::CONNECT_ERRNOS, true);
     }
 
     /**

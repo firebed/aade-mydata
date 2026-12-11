@@ -6,6 +6,8 @@ namespace Tests;
 
 use Firebed\AadeMyData\Models\Error;
 use Firebed\AadeMyData\Models\Errors;
+use Firebed\AadeMyData\Models\Invoice;
+use Firebed\AadeMyData\Models\InvoicesDoc;
 use Firebed\AadeMyData\Models\Model;
 use Firebed\AadeMyData\Models\PaymentMethodDetail;
 use Firebed\AadeMyData\Models\PaymentMethods;
@@ -58,6 +60,27 @@ class ModelCollectionTest extends TestCase
         $fromArray = new PaymentMethods(['paymentMethodDetails' => [['type' => 3, 'amount' => 10]]]);
         $this->assertCount(1, $fromArray);
         $this->assertSame(10.0, $fromArray->first()->getAmount());
+    }
+
+    public function test_make_and_from_array_take_a_list_of_items(): void
+    {
+        $detail = new PaymentMethodDetail(['type' => 3, 'amount' => 10]);
+        $invoice = new Invoice;
+
+        $this->assertSame([$detail], PaymentMethods::make([$detail])->all());
+        $this->assertSame([$detail], PaymentMethods::fromArray([$detail])->all());
+        $this->assertSame([$invoice], InvoicesDoc::make([$invoice])->all());
+        $this->assertSame([], PaymentMethods::make()->all());
+
+        // The constructor and the array form of toArray() build the same collection
+        $this->assertSame([$detail], (new PaymentMethods([$detail]))->all());
+        $this->assertEquals(new PaymentMethods([$detail]), PaymentMethods::make([$detail]));
+        $copy = PaymentMethods::fromArray((new PaymentMethods([$detail]))->toArray());
+        $this->assertCount(1, $copy);
+        $this->assertSame(10.0, $copy->first()->getAmount());
+
+        // A single item given as attributes is one item, as with the constructor
+        $this->assertSame(10.0, PaymentMethods::make(['type' => 3, 'amount' => 10])->first()?->getAmount());
     }
 
     public function test_a_single_item_given_as_attributes_is_one_item(): void
