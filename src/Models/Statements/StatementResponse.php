@@ -96,6 +96,6 @@ class StatementResponse extends Model
 
     public function __toString(): string
     {
-        return $this->getStatusCode();
+        return $this->getStatusCode() ?? '';
     }
 }

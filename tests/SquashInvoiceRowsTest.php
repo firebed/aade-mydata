@@ -23,6 +23,33 @@ use PHPUnit\Framework\TestCase;
 
 class SquashInvoiceRowsTest extends TestCase
 {
+    public function test_classifications_without_an_amount_are_squashed_as_zero()
+    {
+        $invoice = new Invoice;
+
+        foreach ([4.03, null] as $amount) {
+            $invoice->addInvoiceDetails(new InvoiceDetails([
+                'vatCategory' => VatCategory::RATE_24,
+                'netValue' => 4.03,
+                'vatAmount' => 0.97,
+                'incomeClassification' => [
+                    [
+                        'classificationCategory' => IncomeClassificationCategory::CATEGORY_1_1,
+                        'classificationType' => IncomeClassificationType::E3_561_001,
+                        'amount' => $amount,
+                    ],
+                ],
+            ]));
+        }
+
+        $invoice->squashInvoiceRows()->summarizeInvoice();
+
+        $rows = $invoice->getInvoiceDetails();
+        $this->assertCount(1, $rows);
+        $this->assertEquals(4.03, $rows[0]->getIncomeClassification()[0]->getAmount());
+        $this->assertEquals(4.03, $invoice->getInvoiceSummary()->getIncomeClassifications()[0]->getAmount());
+    }
+
     public function test_same_vat_category_rows_are_squashed()
     {
         $invoice = new Invoice;

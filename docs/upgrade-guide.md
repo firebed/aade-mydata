@@ -170,7 +170,7 @@ against the myDATA XSD before it leaves. An invalid document throws `SchemaValid
 
 #### Tooling
 
-The package passes **PHPStan (level 7)** and **Laravel Pint** in CI (`composer analyse`, `composer lint`).
+The package passes **PHPStan (level 8)** and **Laravel Pint** in CI (`composer analyse`, `composer lint`).
 
 ## Upgrade guide within 5.x (Gateway)
 

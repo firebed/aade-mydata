@@ -214,4 +214,15 @@ class InvoiceDetailsTest extends TestCase
 
         $this->assertNull($row->getMovePurposeLine());
     }
+
+    public function test_dienergia_can_be_set_with_the_application_id_only()
+    {
+        $row = new InvoiceDetails;
+        $row->setDienergia('12345');
+
+        $this->assertSame('12345', $row->getDienergia()->getApplicationId());
+        $this->assertNull($row->getDienergia()->getApplicationDate());
+        $this->assertNull($row->getDienergia()->getDoy());
+        $this->assertNull($row->getDienergia()->getShipId());
+    }
 }

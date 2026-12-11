@@ -124,6 +124,32 @@ class SummarizeInvoiceTest extends TestCase
         $this->assertEquals(115.66, $icls7->getAmount());
     }
 
+    public function test_income_classifications_without_an_amount_count_as_zero()
+    {
+        $invoice = new Invoice;
+        $invoice->addInvoiceDetails(new InvoiceDetails([
+            'netValue' => 10,
+            'vatAmount' => 2.4,
+            'incomeClassification' => [
+                [
+                    'classificationCategory' => IncomeClassificationCategory::CATEGORY_1_1,
+                    'classificationType' => IncomeClassificationType::E3_561_001,
+                    'amount' => 10,
+                ],
+                [
+                    'classificationCategory' => IncomeClassificationCategory::CATEGORY_1_1,
+                    'classificationType' => IncomeClassificationType::E3_561_001,
+                ],
+            ],
+        ]));
+
+        $invoice->summarizeInvoice();
+
+        $icls = $invoice->getInvoiceSummary()->getIncomeClassifications();
+        $this->assertCount(1, $icls);
+        $this->assertEquals(10, $icls[0]->getAmount());
+    }
+
     public function test_it_summarizes_invoice_row_expenses_classifications()
     {
         $ecls = [

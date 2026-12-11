@@ -26,9 +26,9 @@ class Ship extends Model
     }
 
     /**
-     * @param  string  $applicationId  Αριθμός Δήλωσης Διενέργειας Δραστηριότητας
+     * @param  string|null  $applicationId  Αριθμός Δήλωσης Διενέργειας Δραστηριότητας
      */
-    public function setApplicationId(string $applicationId): static
+    public function setApplicationId(?string $applicationId): static
     {
         return $this->set('applicationId', $applicationId);
     }
@@ -42,9 +42,9 @@ class Ship extends Model
     }
 
     /**
-     * @param  string  $applicationDate  Ημερομηνία Δήλωσης Y-m-d
+     * @param  string|null  $applicationDate  Ημερομηνία Δήλωσης Y-m-d
      */
-    public function setApplicationDate(string $applicationDate): static
+    public function setApplicationDate(?string $applicationDate): static
     {
         return $this->set('applicationDate', $applicationDate);
     }
@@ -74,9 +74,9 @@ class Ship extends Model
     }
 
     /**
-     * @param  string  $shipId  Στοιχεία Πλοίου
+     * @param  string|null  $shipId  Στοιχεία Πλοίου
      */
-    public function setShipId(string $shipId): static
+    public function setShipId(?string $shipId): static
     {
         return $this->set('shipId', $shipId);
     }

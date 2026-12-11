@@ -52,7 +52,7 @@ class CategoryClassificationCollection implements ArrayAccess, IteratorAggregate
 
         foreach ($this->keys() as $categoryKey) {
             $enum = $this->toEnum($categoryKey);
-            $results[$categoryKey] = $enum->label();
+            $results[$categoryKey] = $enum?->label() ?? $categoryKey;
         }
 
         return $results;

@@ -29,7 +29,7 @@ $header->setIssueDate(date('Y-m-d'));
 $header->setInvoiceType(InvoiceType::TYPE_11_4);
 $header->setCurrency('EUR');
 // Optional: the MARK of the receipt you refund
-// $header->addCorrelatedInvoice(400000017716190);
+// $header->addMultipleConnectedMark(400000017716190);
 
 // Line
 $row = new InvoiceDetails();
@@ -58,6 +58,10 @@ $invoice->summarizeInvoice();
 ```
 
 Totals: net 100.00, VAT 24.00, gross 124.00.
+
+> [!WARNING]
+> Link the receipt with `addMultipleConnectedMark()`, not `addCorrelatedInvoice()`. myDATA rejects
+> `correlatedInvoices` on type `11.4` with error 205 ("CorrelatedInvoices is forbidden for this invoice type").
 
 > [!NOTE]
 > If you can't link the credit note to the original receipt, myDATA has a special invoice category for that:
