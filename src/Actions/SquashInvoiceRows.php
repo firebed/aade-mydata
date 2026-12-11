@@ -234,7 +234,7 @@ class SquashInvoiceRows
                 'classificationType' => $classification->getClassificationType(),
             ]);
 
-            $squashedIcls->addAmount($classification->getAmount());
+            $squashedIcls->addAmount($classification->getAmount() ?? 0);
         }
     }
 

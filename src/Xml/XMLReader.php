@@ -50,8 +50,10 @@ abstract class XMLReader
 
         // myDATA may answer with values this package does not know (e.g. a newly
         // added invoice type). Those are read as null instead of failing the whole document.
-        if ($document->documentElement !== null) {
-            Model::lenient(fn () => $this->parseDOMElement($document->documentElement, $parent));
+        $root = $document->documentElement;
+
+        if ($root !== null) {
+            Model::lenient(fn () => $this->parseDOMElement($root, $parent));
         }
     }
 
@@ -74,7 +76,7 @@ abstract class XMLReader
      */
     protected function parseSimpleElement(DOMElement $element, Model $parent): void
     {
-        $name = $element->localName;
+        $name = $element->localName ?? $element->nodeName;
         $cast = $parent->cast($name);
 
         if ($element->childElementCount === 0 && ! $cast?->isCollection()) {

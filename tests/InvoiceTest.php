@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use Firebed\AadeMyData\Actions\GenerateUid;
 use Firebed\AadeMyData\Enums\DigitalGoodsMovement\DeliveryEventType;
 use Firebed\AadeMyData\Enums\DigitalGoodsMovement\DeliveryStatus;
 use Firebed\AadeMyData\Enums\DigitalGoodsMovement\TransportType;
@@ -181,5 +182,44 @@ class InvoiceTest extends TestCase
         $this->assertStringContainsString('<uid>test-uid</uid>', $invoice->toXml());
         $this->assertStringContainsString('<mark>test-mark</mark>', $invoice->toXml());
         $this->assertStringContainsString('<authenticationCode>test-auth-code</authenticationCode>', $invoice->toXml());
+    }
+
+    public function test_guess_uid_is_computed_from_the_issuer_and_the_header()
+    {
+        $invoice = Invoice::factory()->make();
+        $header = $invoice->getInvoiceHeader();
+
+        $expected = (new GenerateUid)->handle(
+            $invoice->getIssuer()->getVatNumber(),
+            $header->getIssueDate(),
+            $invoice->getIssuer()->getBranch(),
+            $header->getInvoiceType(),
+            $header->getSeries(),
+            $header->getAa(),
+            $header->getInvoiceVariationType(),
+        );
+
+        $this->assertSame($expected, $invoice->guessUid());
+    }
+
+    public function test_guess_uid_is_null_without_issuer_or_header()
+    {
+        $this->assertNull((new Invoice)->guessUid());
+
+        $withoutIssuer = Invoice::factory()->make();
+        $withoutIssuer->unset('issuer');
+        $this->assertNull($withoutIssuer->guessUid());
+
+        $withoutHeader = Invoice::factory()->make();
+        $withoutHeader->unset('invoiceHeader');
+        $this->assertNull($withoutHeader->guessUid());
+    }
+
+    public function test_guess_uid_is_null_without_a_series()
+    {
+        $invoice = Invoice::factory()->make();
+        $invoice->getInvoiceHeader()->unset('series');
+
+        $this->assertNull($invoice->guessUid());
     }
 }

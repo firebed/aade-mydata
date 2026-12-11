@@ -36,7 +36,7 @@ enum DeliveryStatus: int implements TryFromName
      */
     public static function tryFromName(string $name): ?static
     {
-        $name = strtoupper(preg_replace('/[^a-z0-9]/i', '', $name));
+        $name = strtoupper(preg_replace('/[^a-z0-9]/i', '', $name) ?? '');
 
         foreach (self::cases() as $case) {
             if (str_replace('_', '', $case->name) === $name) {

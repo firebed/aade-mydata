@@ -77,18 +77,33 @@ class Invoice extends Model
         return $this->get('uid');
     }
 
+    /**
+     * The uid myDATA gives the invoice, computed from the issuer and the header.
+     * Null while the issuer VAT number, issue date, invoice type, series or number is missing.
+     */
     public function guessUid(): ?string
     {
-        $generator = new GenerateUid;
+        $issuer = $this->getIssuer();
+        $header = $this->getInvoiceHeader();
 
-        return $generator->handle(
-            vatNumber: $this->getIssuer()->getVatNumber(),
-            issueDate: $this->getInvoiceHeader()->getIssueDate(),
-            branchId: $this->getIssuer()->getBranch(),
-            invoiceType: $this->getInvoiceHeader()->getInvoiceType(),
-            series: $this->getInvoiceHeader()->getSeries(),
-            number: $this->getInvoiceHeader()->getAa(),
-            invoiceVariationType: $this->getInvoiceHeader()->getInvoiceVariationType(),
+        $vatNumber = $issuer?->getVatNumber();
+        $issueDate = $header?->getIssueDate();
+        $invoiceType = $header?->getInvoiceType();
+        $series = $header?->getSeries();
+        $number = $header?->getAa();
+
+        if ($vatNumber === null || $issueDate === null || $invoiceType === null || $series === null || $number === null) {
+            return null;
+        }
+
+        return (new GenerateUid)->handle(
+            vatNumber: $vatNumber,
+            issueDate: $issueDate,
+            branchId: $issuer?->getBranch(),
+            invoiceType: $invoiceType,
+            series: $series,
+            number: $number,
+            invoiceVariationType: $header?->getInvoiceVariationType(),
         );
     }
 

@@ -154,7 +154,7 @@ class GroupClassifications
         $typeKey = $eclsType->value ?? '';
 
         $previousAmount = $this->incomeClassifications[$categoryKey][$typeKey] ?? 0;
-        $newAmount = $previousAmount + abs($icls->getAmount());
+        $newAmount = $previousAmount + abs($icls->getAmount() ?? 0);
 
         $this->incomeClassifications[$categoryKey][$typeKey] = $newAmount;
     }
