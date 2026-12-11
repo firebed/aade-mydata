@@ -102,8 +102,8 @@ enum ExpenseClassificationCategory: string
     #[Label('Λοιπά Πληροφοριακά Στοιχεία Εξόδων (-) / (+)')]
     case CATEGORY_2_95 = 'category2_95';
 
-    public function for(InvoiceType $type): CategoryClassificationCollection|TypeClassificationCollection
+    public function for(InvoiceType $type, ?InvoiceType $correlatedType = null): CategoryClassificationCollection|TypeClassificationCollection
     {
-        return Classifications::expenseClassifications($type, $this);
+        return Classifications::expenseClassifications($type, $this, $correlatedType);
     }
 }

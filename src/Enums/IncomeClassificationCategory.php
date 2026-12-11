@@ -84,8 +84,8 @@ enum IncomeClassificationCategory: string
     #[Label('Διακίνηση')]
     case CATEGORY_3 = 'category3';
 
-    public function for(InvoiceType $type): CategoryClassificationCollection|TypeClassificationCollection
+    public function for(InvoiceType $type, ?InvoiceType $correlatedType = null): CategoryClassificationCollection|TypeClassificationCollection
     {
-        return Classifications::incomeClassifications($type, $this);
+        return Classifications::incomeClassifications($type, $this, $correlatedType);
     }
 }

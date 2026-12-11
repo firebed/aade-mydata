@@ -216,8 +216,8 @@ enum IncomeClassificationType: string
     #[Label('Πωλήσεις για λογαριασμό αγροτών μέσω αγροτικού συνεταιρισμού κ.λ.π')]
     case E3_598_003 = 'E3_598_003';
 
-    public static function for(InvoiceType $type, ?IncomeClassificationCategory $category = null): CategoryClassificationCollection|TypeClassificationCollection
+    public static function for(InvoiceType $type, ?IncomeClassificationCategory $category = null, ?InvoiceType $correlatedType = null): CategoryClassificationCollection|TypeClassificationCollection
     {
-        return Classifications::incomeClassifications($type, $category);
+        return Classifications::incomeClassifications($type, $category, $correlatedType);
     }
 }

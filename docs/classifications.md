@@ -46,6 +46,26 @@ Classifications::expenseClassifications(InvoiceType::TYPE_1_1, 'category2_1')->t
 // ['E3_102_001', 'E3_102_003', 'E3_102_006', 'E3_313_001', 'E3_313_005']
 ```
 
+## Correlated invoice types (1.6, 2.4, 5.1)
+
+A supplementary invoice (1.6, 2.4) or a correlated credit invoice (5.1) takes the classifications of the
+document it correlates to: a 1.6 correlated to a 1.3 allows the combinations of 1.3. Pass the type of
+that document as `correlatedType`:
+
+```php
+use Firebed\AadeMyData\Enums\InvoiceType;
+use Firebed\AadeMyData\Services\Classifications;
+
+Classifications::incomeClassifications(InvoiceType::TYPE_1_6, correlatedType: InvoiceType::TYPE_1_3);
+InvoiceType::TYPE_1_6->incomeClassifications(correlatedType: InvoiceType::TYPE_1_3);
+
+Classifications::incomeClassificationExists('5.1', 'category1_1', 'E3_561_005', '1.2'); // true
+Classifications::incomeClassificationExists('5.1', 'category1_1', 'E3_561_005', '1.1'); // false
+```
+
+`InvoiceType::usesCorrelatedClassifications()` is `true` for these three types. Without a correlated type
+they allow no combination; every other invoice type ignores `correlatedType`.
+
 ## With labels
 
 The labels are the official AADE descriptions, in Greek.
@@ -117,6 +137,7 @@ foreach ($invoice->getInvoiceDetails() as $row) {
             $invoice->getInvoiceHeader()->getInvoiceType(),
             $icls->getClassificationCategory(),
             $icls->getClassificationType(),
+            $correlatedType, // the type of the correlated document, for 1.6, 2.4 and 5.1
         );
     }
 }

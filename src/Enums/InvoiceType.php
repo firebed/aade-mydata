@@ -569,13 +569,26 @@ enum InvoiceType: string
         ]);
     }
 
-    public function incomeClassifications(?IncomeClassificationCategory $category = null): CategoryClassificationCollection|TypeClassificationCollection
+    /**
+     * Whether the allowed classifications are those of the correlated document's type
+     * (a 1.6 correlated to a 1.3 takes the classifications of 1.3).
+     */
+    public function usesCorrelatedClassifications(): bool
     {
-        return Classifications::incomeClassifications($this, $category);
+        return in_array($this, [
+            self::TYPE_1_6,
+            self::TYPE_2_4,
+            self::TYPE_5_1,
+        ]);
     }
 
-    public function expenseClassifications(?ExpenseClassificationCategory $category = null): CategoryClassificationCollection|TypeClassificationCollection
+    public function incomeClassifications(?IncomeClassificationCategory $category = null, ?InvoiceType $correlatedType = null): CategoryClassificationCollection|TypeClassificationCollection
     {
-        return Classifications::expenseClassifications($this, $category);
+        return Classifications::incomeClassifications($this, $category, $correlatedType);
+    }
+
+    public function expenseClassifications(?ExpenseClassificationCategory $category = null, ?InvoiceType $correlatedType = null): CategoryClassificationCollection|TypeClassificationCollection
+    {
+        return Classifications::expenseClassifications($this, $category, $correlatedType);
     }
 }
