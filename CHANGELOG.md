@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [6.0.0] - Unreleased
+## [6.0.0] - 2026-12-25
 
 ### Upgrading
 
@@ -79,6 +79,12 @@ with find/replace rules.
 - `Invoice::guessUid()` returns `null` when the issuer, the header, or the issuer VAT number, issue date, invoice type, series or number is missing, instead of throwing.
 - `InvoiceDetails::setDienergia('…')` with the application ID only no longer throws: `Ship::setApplicationId()`, `setApplicationDate()` and `setShipId()` accept `null`, like `setDoy()`.
 - Casting a delivery-note `Response` or a `StatementResponse` without a status code to a string returns `''` instead of throwing.
+
+## [5.14.3] - 2026-12-11
+
+### Fixed
+
+- Squashing invoice rows keeps `discountOption`. Before, a row with `discountOption = true` was merged with rows without it, and the squashed row lost the flag, so the right to deduct was dropped from the transmitted invoice. Rows are now grouped by `discountOption` too, like `notVAT195`; `false` and unset still share a row.
 
 ## [5.14.2] - 2026-11-01
 
@@ -498,7 +504,9 @@ Major release (no published release notes).
 
 Initial release.
 
-[Unreleased]: https://github.com/firebed/aade-mydata/compare/v5.14.2...HEAD
+[Unreleased]: https://github.com/firebed/aade-mydata/compare/v6.0.0...HEAD
+[6.0.0]: https://github.com/firebed/aade-mydata/compare/v5.14.3...v6.0.0
+[5.14.3]: https://github.com/firebed/aade-mydata/compare/v5.14.2...v5.14.3
 [5.14.2]: https://github.com/firebed/aade-mydata/compare/v5.14.1...v5.14.2
 [5.14.1]: https://github.com/firebed/aade-mydata/compare/v5.14.0...v5.14.1
 [5.14.0]: https://github.com/firebed/aade-mydata/compare/v5.13.0...v5.14.0
