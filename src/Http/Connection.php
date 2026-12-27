@@ -150,7 +150,8 @@ final class Connection
 
     /**
      * Retry a request that fails with 429, 502, 503, 504 or a connection failure. A
-     * timeout is never retried: myDATA may have processed the request already.
+     * timeout is never retried, nor a POST after a 502 or 504: myDATA may have processed
+     * the request already.
      *
      * @param  int  $retries  Number of retries (0 disables retrying)
      * @param  int  $delay  Delay before the first retry in milliseconds; doubles on every further retry, honouring a Retry-After header
