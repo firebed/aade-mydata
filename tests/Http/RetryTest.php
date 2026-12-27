@@ -8,17 +8,21 @@ use Firebed\AadeMyData\Exceptions\MyDataConnectionException;
 use Firebed\AadeMyData\Exceptions\MyDataTimeoutException;
 use Firebed\AadeMyData\Exceptions\RateLimitExceededException;
 use Firebed\AadeMyData\Exceptions\TransmissionFailedException;
+use Firebed\AadeMyData\Http\CancelInvoice;
 use Firebed\AadeMyData\Http\Connection;
 use Firebed\AadeMyData\Http\GuzzleGateway;
 use Firebed\AadeMyData\Http\RequestVatInfo;
 use Firebed\AadeMyData\Http\SendInvoices;
+use Firebed\AadeMyData\Http\SendPaymentsMethod;
 use Firebed\AadeMyData\Models\Invoice;
+use Firebed\AadeMyData\Models\PaymentMethodsDoc;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response as HttpResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Tests\Traits\UsesStubs;
 
@@ -384,6 +388,73 @@ class RetryTest extends TestCase
         } finally {
             $this->assertSame([], $this->gateway->sleeps);
         }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: int, 2: \Closure(Connection): mixed}>
+     */
+    public static function postsWithGatewayErrors(): array
+    {
+        $cases = [];
+
+        foreach ([502, 504] as $status) {
+            $cases["SendInvoices $status"] = ['send-invoices-single-response', $status, fn (Connection $c) => (new SendInvoices)->using($c)->handle(new Invoice)];
+            $cases["CancelInvoice $status"] = ['cancel-invoice-response', $status, fn (Connection $c) => (new CancelInvoice)->using($c)->handle('400001234567890')];
+            $cases["SendPaymentsMethod $status"] = ['send-payment-methods-response', $status, fn (Connection $c) => (new SendPaymentsMethod)->using($c)->handle(new PaymentMethodsDoc)];
+        }
+
+        return $cases;
+    }
+
+    /**
+     * @param  \Closure(Connection): mixed  $post
+     */
+    #[DataProvider('postsWithGatewayErrors')]
+    public function test_a_post_is_not_resent_after_a_gateway_error_that_may_follow_its_processing(string $stub, int $status, \Closure $post): void
+    {
+        $connection = $this->connection([
+            new HttpResponse($status),
+            new HttpResponse(200, body: $this->getStub($stub)),
+        ]);
+
+        try {
+            $post($connection);
+            $this->fail("The POST was resent after a $status.");
+        } catch (TransmissionFailedException $e) {
+            $this->assertSame($status, $e->getCode());
+        }
+
+        $this->assertSame([], $this->gateway->sleeps);
+        $this->assertCount(1, $this->mock); // the second answer was never asked for
+    }
+
+    #[TestWith([429])]
+    #[TestWith([503])]
+    public function test_a_post_that_was_refused_before_its_processing_is_retried(int $status): void
+    {
+        $connection = $this->connection([
+            new HttpResponse($status),
+            new HttpResponse(200, body: $this->getStub('cancel-invoice-response')),
+        ]);
+
+        (new CancelInvoice)->using($connection)->handle('400001234567890');
+
+        $this->assertSame([100], $this->gateway->sleeps);
+        $this->assertCount(0, $this->mock);
+    }
+
+    #[TestWith([502])]
+    #[TestWith([504])]
+    public function test_a_get_is_retried_after_a_gateway_error(int $status): void
+    {
+        $connection = $this->connection([
+            new HttpResponse($status),
+            new HttpResponse(200, body: $this->getStub('request-vat-info-response')),
+        ]);
+
+        (new RequestVatInfo)->using($connection)->handle('01/01/2026', '31/01/2026');
+
+        $this->assertSame([100], $this->gateway->sleeps);
     }
 
     public function test_nothing_is_retried_by_default(): void

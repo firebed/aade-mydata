@@ -164,7 +164,8 @@ abstract class MyDataRequest
     }
 
     /**
-     * Retry requests that fail with 429, 502, 503, 504 or a connection failure.
+     * Retry requests that fail with 429, 502, 503, 504 or a connection failure. A POST is
+     * not retried after a 502 or 504: myDATA may have processed it already.
      *
      * @param  int  $retries  Number of retries (0 disables retrying)
      * @param  int  $delay  Delay before the first retry in milliseconds, doubled on every further retry
