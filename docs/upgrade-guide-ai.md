@@ -382,7 +382,7 @@ $mydata = new MyData(Connection::make($userId, $subscriptionKey, 'dev')   // 'pr
     ->withTimeout(30)
     ->withConnectionTimeout(5)
     ->withVerify('/path/ca.pem')
-    ->withRetries(3, 500)     // retry 429/502/503/504/connection failures (POST: only if never connected), 500 ms doubling
+    ->withRetries(3, 500)     // retry 429/502/503/504/connection failures (POST: only 429/503 or if never connected), 500 ms doubling
     ->withGateway($gateway)); // optional custom Gateway
 
 $response = $mydata->sendInvoices($invoice);
