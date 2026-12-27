@@ -457,6 +457,32 @@ class RetryTest extends TestCase
         $this->assertSame([100], $this->gateway->sleeps);
     }
 
+    #[TestWith([500, true])]
+    #[TestWith([502, false])]
+    #[TestWith([503, false])]
+    public function test_a_custom_list_of_retryable_statuses_applies_to_a_post(int $status, bool $resent): void
+    {
+        $this->gateway = new class extends SleeplessGateway
+        {
+            protected const array RETRYABLE_STATUSES = [429, 500, 502];
+        };
+
+        $connection = $this->connection([
+            new HttpResponse($status),
+            new HttpResponse(200, body: $this->getStub('cancel-invoice-response')),
+        ]);
+
+        try {
+            (new CancelInvoice)->using($connection)->handle('400001234567890');
+            $this->assertTrue($resent, "The POST was resent after a $status.");
+        } catch (TransmissionFailedException $e) {
+            $this->assertFalse($resent, "The POST was not resent after a $status.");
+            $this->assertSame($status, $e->getCode());
+        }
+
+        $this->assertCount($resent ? 0 : 1, $this->mock);
+    }
+
     public function test_nothing_is_retried_by_default(): void
     {
         $connection = $this->connection([new HttpResponse(503)], retries: 0);

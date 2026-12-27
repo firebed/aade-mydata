@@ -90,7 +90,7 @@ $mydata = new MyData(
     Connection::make($user_id, $subscription_key, 'dev')
         ->asProvider()          // myDataProvider channel
         ->withTimeout(30)
-        ->withRetries(3)        // retry 429 / 502 / 503 / 504 / connection failures with backoff
+        ->withRetries(3)        // retry 429 / 502 / 503 / 504 / connection failures with backoff (see below for POST)
 );
 
 $responses = $mydata->sendInvoices($invoices);
@@ -101,7 +101,8 @@ $xml = $mydata->lastRequest()->getRequestXml();
 ```
 
 Retries are also available on the default connection with `MyDataRequest::setRetries(3)`. Timeouts
-are never retried, because myDATA may have processed the request already.
+are never retried, because myDATA may have processed the request already. For the same reason a POST
+(`SendInvoices`, cancellations, …) is not retried after a 502, a 504 or a dropped connection.
 
 ### Pagination
 

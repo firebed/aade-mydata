@@ -99,9 +99,10 @@ Requests that fail with 429, 502, 503, 504 or a connection failure are retried. 
 doubles on every attempt. Timeouts are never retried, because myDATA may have processed the request.
 For the same reason a POST (`SendInvoices`, cancellations, …) is retried after a connection failure only
 when the connection was never made (DNS failure, refused connection, connect timeout), not after a reset
-or an empty reply, and it is not retried after a 502 or 504. Those fail with `TransmissionFailedException`
-(`getCode()` is the HTTP status): check whether myDATA has the document, e.g. with `RequestTransmittedDocs`,
-before you send it again.
+or an empty reply, and it is not retried after a 502 or 504.
+
+A POST that gets a 502 or 504 fails with `TransmissionFailedException` (`getCode()` is the HTTP status).
+Check whether myDATA has the document, e.g. with `RequestTransmittedDocs`, before you send it again.
 
 ### Rate limits
 

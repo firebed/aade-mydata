@@ -35,11 +35,10 @@ class GuzzleGateway implements Gateway
     protected const array RETRYABLE_STATUSES = [429, 502, 503, 504];
 
     /**
-     * The retryable statuses after which a POST is resent too: the request was refused, not
-     * processed. A 502 or 504 is a gateway that got no usable answer from myDATA, which may
-     * have processed the request all the same.
+     * The retryable statuses after which a POST is not resent: the gateway got no usable
+     * answer from myDATA, which may have processed the request all the same.
      */
-    protected const array RETRYABLE_POST_STATUSES = [429, 503];
+    protected const array UNSAFE_POST_STATUSES = [502, 504];
 
     /**
      * The longest backoff between two attempts, in milliseconds. A 429 whose Retry-After
@@ -162,9 +161,9 @@ class GuzzleGateway implements Gateway
 
     /**
      * Throttling, gateway errors and connection failures of a GET are safe to retry. A POST is
-     * resent only when myDATA refused it (429, 503) or its connection was never made: a timeout,
-     * a reset, an empty reply, a 502 or a 504 comes after the request went out, and myDATA may
-     * have processed it.
+     * not resent after a 502 or 504, nor after a connection failure unless the connection was
+     * never made: a timeout, a reset, an empty reply, a 502 or a 504 comes after the request
+     * went out, and myDATA may have processed it.
      */
     protected function isRetryable(string $method, GuzzleException $exception): bool
     {
@@ -177,9 +176,8 @@ class GuzzleGateway implements Gateway
             return $method === 'GET' || $this->isConnectFailure($exception);
         }
 
-        $statuses = $method === 'GET' ? static::RETRYABLE_STATUSES : static::RETRYABLE_POST_STATUSES;
-
-        return in_array($exception->getCode(), $statuses, true);
+        return in_array($exception->getCode(), static::RETRYABLE_STATUSES, true)
+            && ($method === 'GET' || ! in_array($exception->getCode(), static::UNSAFE_POST_STATUSES, true));
     }
 
     /**

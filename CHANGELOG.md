@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [6.0.1] - 2026-12-27
+
+### Fixed
+
+- `withRetries()` no longer resends a POST (`SendInvoices`, cancellations, classifications, payment methods, …) after a 502 or 504: the gateway got no usable answer, but myDATA may have processed the request, as after a timeout. The call fails with `TransmissionFailedException`. GET requests are still retried, and a POST still is after a 429, a 503 or a connection that was never made. Thanks to [@sonikf](https://github.com/sonikf) ([#81](https://github.com/firebed/aade-mydata/pull/81)).
+- `MyDataXmlRequest::request()` accepts a typed `XMLWriter` at PHPStan level 9 and above. PHPDoc only. Thanks to [@sonikf](https://github.com/sonikf) ([#82](https://github.com/firebed/aade-mydata/pull/82)).
+
 ## [6.0.0] - 2026-12-25
 
 ### Upgrading
@@ -504,7 +511,8 @@ Major release (no published release notes).
 
 Initial release.
 
-[Unreleased]: https://github.com/firebed/aade-mydata/compare/v6.0.0...HEAD
+[Unreleased]: https://github.com/firebed/aade-mydata/compare/v6.0.1...HEAD
+[6.0.1]: https://github.com/firebed/aade-mydata/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/firebed/aade-mydata/compare/v5.14.3...v6.0.0
 [5.14.3]: https://github.com/firebed/aade-mydata/compare/v5.14.2...v5.14.3
 [5.14.2]: https://github.com/firebed/aade-mydata/compare/v5.14.1...v5.14.2
