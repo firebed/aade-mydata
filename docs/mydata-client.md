@@ -43,7 +43,7 @@ A connection is immutable. Every `with*()` method returns a changed copy and lea
 | `withVerify(false)` | SSL check: `true`, `false` (dev only) or the path of a CA bundle |
 | `withRequestOption('proxy', $url)` | One Guzzle request option |
 | `withRequestOptions([...])` | Replaces all Guzzle request options |
-| `withRetries(3, 500)` | Retries on 429, 502, 503, 504 and connection failures. See [Retries](installation#retries) |
+| `withRetries(3, 500)` | Retries on 429, 502, 503, 504 and connection failures (a POST not after 502 or 504). See [Retries](installation#retries) |
 | `withThrottle(28_000)` | Minimum ms between two calls. See [Rate limits](installation#rate-limits) |
 | `withRateLimitWait(600)` | Waits out a 429 for up to this many seconds |
 | `withValidation()` | Checks the XML against the XSD before sending. See [Validation](installation#validation-before-sending) |
