@@ -25,10 +25,12 @@ abstract class MyDataXmlRequest extends MyDataRequest
     protected const ?string SCHEMA = null;
 
     /**
+     * @template TData
      * @template TDoc of Model
      *
-     * @param  XMLWriter<mixed>  $writer
+     * @param  XMLWriter<TData>  $writer
      * @param  XMLReader<TDoc>  $reader
+     * @param  TData  $data
      * @param  array<string, mixed>|null  $query
      * @return TDoc
      *
